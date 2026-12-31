@@ -4046,7 +4046,8 @@ const NEWS=[
 {d:'2026-12-20',t:['Propofol : on garde le Diprivan 2 % (20 mg/mL), plus de 1 %. Les volumes en mL des protocoles sont recalculés (sédation, état de mal, laryngospasme).','Propofol: Diprivan 2 % (20 mg/mL) blijft, geen 1 % meer. De volumes in mL in de protocollen zijn herberekend (sedatie, status epilepticus, laryngospasme).'],h:'#/p/conv'},
 {d:'2026-12-20',t:['Matériel : nouvelle fiche « Frigo » avec les médicaments à prendre au départ et le sac concerné pour chacun.','Materiaal: nieuwe fiche "Koelkast" met de medicatie die mee moet bij vertrek en de betrokken zak per product.'],h:'#/m/frigo'},
 {d:'2026-12-20',t:['Intubation (ISR) et intubation difficile : la valise d\'intubation difficile est sortie dès qu\'on pense intuber et posée auprès du patient.','Intubatie (RSI) en moeilijke intubatie: de moeilijke-intubatiekoffer wordt meteen uitgehaald zodra men aan intuberen denkt en naast de patiënt gelegd.'],h:'#/p/isr'},
-{d:'2026-12-20',t:['Protocoles : une ligne « À sortir » en haut de chaque fiche indique les sacs à prendre avec soi (un toucher ouvre la fiche du sac). Matériel : relevé OK / Pas OK sur chaque ligne à vérifier, avec bouton Copier le relevé.','Protocollen: bovenaan elke fiche toont een regel « Mee te nemen » welke zakken men meeneemt (tik om de fiche van de zak te openen). Materiaal: OK / Niet OK bij elke te verifiëren regel, met knop Overzicht kopiëren.'],h:'#/m'}
+{d:'2026-12-20',t:['Protocoles : une ligne « À sortir » en haut de chaque fiche indique les sacs à prendre avec soi (un toucher ouvre la fiche du sac). Matériel : relevé OK / Pas OK sur chaque ligne à vérifier, avec bouton Copier le relevé.','Protocollen: bovenaan elke fiche toont een regel « Mee te nemen » welke zakken men meeneemt (tik om de fiche van de zak te openen). Materiaal: OK / Niet OK bij elke te verifiëren regel, met knop Overzicht kopiëren.'],h:'#/m'},
+{d:'2026-12-31',t:['Onglet Doses : recherche d\'un médicament par nom (DCI ou nom commercial).','Tabblad Dosissen: een geneesmiddel zoeken op naam (stofnaam of merknaam).'],h:'#/d'}
 ];
 
 /* ---------- app ---------- */
@@ -4063,7 +4064,7 @@ const CUR=()=>S.mode==='c'?S.pc:S.pa;
 const L={
  tabs:[['p','Protocoles','Protocollen'],['d','Doses','Dosissen'],['g','Gestes','Handelingen'],['m','Matériel','Materiaal'],['c','Contacts','Contacten']],
  adult:['Adulte','Volwassene'],child:['Enfant','Kind'],yr:['ans','jaar'],mo:['mois','maanden'],nn:['Nouveau-né','Pasgeborene'],
- search:['Rechercher un protocole ou un produit','Zoek een protocol of product'],
+ search:['Rechercher un médicament','Zoek een geneesmiddel'],nores:['Aucun médicament trouvé','Geen geneesmiddel gevonden'],
  act:['Agir','Handelen'],det:['Détails','Details'],trans:['Transmission','Overdracht'],
  legend:['<b class="w I">I</b> infirmier seul (geste, préparation) · <b class="w M">M</b> sur ordre du médecin · <b class="w E">E</b> équipe','<b class="w I">V</b> verpleegkundige alleen (handeling, klaarmaken) · <b class="w M">A</b> op bevel van de arts · <b class="w E">T</b> team'],
  rAll:['Tous','Allen'],rM:['Médecin','Arts'],rI:['Infirmier','Verpl.'],rA:['Ambulanc.','Ambulanc.'],wI:['I','V'],wM:['M','A'],wE:['E','T'],
@@ -4217,11 +4218,20 @@ function trTpl(p){if(p.k==='g'){const dn=doneList(p);return [['',(LG?'Handeling:
   :[['1 · Téléphone : préalerte (30 s)',ph],['2 · Déchocage : passation orale (IMIST-AMBO)',ho],['3 · Rapport écrit ('+(p.tr==='mist'?'MIST':'SBAR')+')',sb]];
 }
 
+let DQ='';
+const fold=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function dFilter(){
+ const q=fold(DQ).trim().split(/\s+/);let n=0;
+ document.querySelectorAll('.drugs li').forEach(li=>{const ok=q.every(w=>li.dataset.s.includes(w));li.hidden=!ok;if(ok)n++});
+ document.querySelectorAll('.dgrp').forEach(g=>g.hidden=!g.querySelector('li:not([hidden])'));
+ const f=$('.fiche');if(f)f.hidden=!!DQ.trim();$('#dno').hidden=n>0;
+}
 function dList(){
- let h='';
+ let h=`<input id="dq" class="search" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${tx('search')}" aria-label="${tx('search')}" value="${esc(DQ)}"><p id="dno" class="sub" hidden>${tx('nores')}</p>`;
  if(isChild())h+=fiche();
- GRP_D.forEach(([g,n])=>{const ds=Object.entries(D).filter(([,d])=>d.g===g&&(!isChild()||Object.values(d.U).some(u=>!u.ad)));if(!ds.length)return;h+=`<div class="sec">${esc(T(n))}</div><ul class="rows">${ds.map(([id,d])=>`<li><a href="#/d/${id}"><span class="t">${esc(T(d.n))}<small>${esc(d.b)} · ${esc(d.p)}</small></span><span class="ch">›</span></a></li>`).join('')}</ul>`});
+ GRP_D.forEach(([g,n])=>{const ds=Object.entries(D).filter(([,d])=>d.g===g&&(!isChild()||Object.values(d.U).some(u=>!u.ad)));if(!ds.length)return;h+=`<div class="dgrp"><div class="sec">${esc(T(n))}</div><ul class="rows drugs">${ds.map(([id,d])=>`<li data-s="${esc(fold([].concat(d.n,d.b,d.p).join(' ')))}"><a href="#/d/${id}"><span class="t">${esc(T(d.n))}<small>${esc(d.b)} · ${esc(d.p)}</small></span><span class="ch">›</span></a></li>`).join('')}</ul></div>`});
  frame(h,'d');
+ $('#dq').addEventListener('input',e=>{DQ=e.target.value;dFilter()});dFilter();
 }
 function fiche(){
  const w=CUR().w;let a=CUR().age;const est=a==null;
